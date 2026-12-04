@@ -4,9 +4,19 @@ const { Server } = require('socket.io');
 const cors = require('cors');
 const setupSocketHandlers = require('./socket/socketHandlers');
 
+const allowedOrigins = [
+  'https://call-break-client.vercel.app',
+  'http://localhost:3000',
+  'http://localhost:5173'
+];
+
 const app = express();
-app.use(cors({ origin: '*' }));
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json());
+
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', game: 'Call Break Online' });
+});
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', game: 'Call Break Online' });
@@ -16,8 +26,9 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: {
-    origin: '*',
-    methods: ['GET', 'POST']
+    origin: allowedOrigins,
+    methods: ['GET', 'POST'],
+    credentials: true
   }
 });
 
