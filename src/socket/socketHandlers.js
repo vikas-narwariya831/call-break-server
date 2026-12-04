@@ -16,8 +16,6 @@ function setupSocketHandlers(io) {
           io.to(player.socketId).emit('game_state_update', room.getClientState(i));
         }
       }
-      // Also broadcast general room state to anyone else in the room
-      io.to(room.roomId).emit('room_sync', room.getClientState(-1));
     }
 
     function checkAndTriggerBotAction(room) {
@@ -30,7 +28,9 @@ function setupSocketHandlers(io) {
       if (currentPlayer && currentPlayer.isBot) {
         setTimeout(() => {
           // Double check room still exists and it's still this bot's turn
-          if (room.currentTurnIndex !== currentSeat) return;
+          // (a human may also have taken over this seat in the meantime)
+          if (roomManager.getRoom(room.roomId) !== room) return;
+          if (room.currentTurnIndex !== currentSeat || !room.players[currentSeat]?.isBot) return;
 
           if (room.phase === GAME_PHASES.BIDDING) {
             // Bot calculates bid
@@ -76,7 +76,7 @@ function setupSocketHandlers(io) {
     }
 
     // 1. Create Room
-    socket.on('create_room', ({ playerName, vsBots, totalRounds }, callback) => {
+    socket.on('create_room', ({ playerName, vsBots, totalRounds } = {}, callback) => {
       try {
         const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
         const hostPlayer = {
@@ -100,7 +100,7 @@ function setupSocketHandlers(io) {
     });
 
     // 2. Join Room
-    socket.on('join_room', ({ roomId, playerName }, callback) => {
+    socket.on('join_room', ({ roomId, playerName } = {}, callback) => {
       try {
         const room = roomManager.getRoom(roomId?.toUpperCase());
         if (!room) {
@@ -131,7 +131,7 @@ function setupSocketHandlers(io) {
     socket.on('start_game', () => {
       if (!currentRoomId) return;
       const room = roomManager.getRoom(currentRoomId);
-      if (!room || room.hostId !== socket.id) return;
+      if (!room || room.hostId !== socket.id || room.phase !== GAME_PHASES.LOBBY) return;
 
       // Ensure 4 seats are occupied (auto fill with bots if requested or seats open)
       room.autoFillBots();
@@ -141,7 +141,7 @@ function setupSocketHandlers(io) {
     });
 
     // 4. Place Bid
-    socket.on('place_bid', ({ bid }, callback) => {
+    socket.on('place_bid', ({ bid } = {}, callback) => {
       if (!currentRoomId) return;
       const room = roomManager.getRoom(currentRoomId);
       if (!room) return;
@@ -157,7 +157,7 @@ function setupSocketHandlers(io) {
     });
 
     // 5. Play Card
-    socket.on('play_card', ({ cardId }, callback) => {
+    socket.on('play_card', ({ cardId } = {}, callback) => {
       if (!currentRoomId) return;
       const room = roomManager.getRoom(currentRoomId);
       if (!room) return;
@@ -187,7 +187,8 @@ function setupSocketHandlers(io) {
       const room = roomManager.getRoom(currentRoomId);
       if (!room || room.hostId !== socket.id) return;
 
-      if (room.phase === GAME_PHASES.ROUND_END) {
+      if (room.phase === GAME_PHASES.ROUND_END || room.phase === GAME_PHASES.GAME_OVER) {
+        if (room.phase === GAME_PHASES.GAME_OVER) room.resetMatch();
         room.startRound();
         broadcastRoomState(room);
         checkAndTriggerBotAction(room);
@@ -199,8 +200,17 @@ function setupSocketHandlers(io) {
       if (currentRoomId) {
         const room = roomManager.getRoom(currentRoomId);
         if (room) {
+          const seat = room.players.findIndex(p => p && p.id === socket.id);
           room.removePlayer(socket.id);
+
+          if (!room.hasHumans()) {
+            roomManager.deleteRoom(currentRoomId);
+            return;
+          }
+
           broadcastRoomState(room);
+          // If it was the leaving player's turn, the replacement bot must act
+          if (seat === room.currentTurnIndex) checkAndTriggerBotAction(room);
         }
       }
     });

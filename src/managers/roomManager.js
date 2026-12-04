@@ -42,13 +42,13 @@ class GameRoom {
   }
 
   autoFillBots() {
-    const botNames = ['Aryan (Bot)', 'Kabir (Bot)', 'Rohan (Bot)', 'Simran (Bot)'];
+    const botNames = ['Aryan', 'Kabir', 'Rohan', 'Simran'];
     let nameIdx = 0;
     for (let i = 0; i < 4; i++) {
       if (!this.players[i]) {
         this.players[i] = {
           id: `bot_${i}_${Date.now()}`,
-          name: botNames[nameIdx++] || `Bot ${i + 1}`,
+          name: botNames[nameIdx++] || `Player ${i + 1}`,
           isBot: true,
           seatIndex: i
         };
@@ -84,12 +84,30 @@ class GameRoom {
         // Replace with bot in active game
         this.players[index] = {
           id: `bot_${index}_${Date.now()}`,
-          name: `Bot ${index + 1}`,
+          name: ['Aryan', 'Kabir', 'Rohan', 'Simran'][index],
           isBot: true,
           seatIndex: index
         };
       }
+
+      // Hand over host rights so the table can still start / deal rounds
+      if (this.hostId === playerId) {
+        const nextHost = this.players.find(p => p && !p.isBot);
+        if (nextHost) this.hostId = nextHost.id;
+      }
     }
+  }
+
+  hasHumans() {
+    return this.players.some(p => p && !p.isBot);
+  }
+
+  resetMatch() {
+    this.currentRound = 0;
+    this.dealerIndex = 0;
+    this.roundHistory = [];
+    this.totalScores = [0, 0, 0, 0];
+    this.totalCircles = [0, 0, 0, 0];
   }
 
   startRound() {
