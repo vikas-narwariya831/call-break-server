@@ -21,7 +21,7 @@ class DeckService {
   }
 
   /**
-   * Shuffles using cryptographic Fisher-Yates
+   * Shuffles using Fisher-Yates
    */
   static shuffle(deck) {
     const array = [...deck];
@@ -32,23 +32,34 @@ class DeckService {
     return array;
   }
 
-  /**
-   * Deals 13 cards to each of the 4 players and sorts each hand
-   */
-  static deal(deck) {
-    const hands = [[], [], [], []];
-    for (let i = 0; i < 52; i++) {
-      hands[i % 4].push(deck[i]);
-    }
-    return hands.map(hand => this.sortHand(hand));
+  static dealRound(dealerIndex = 0) {
+    const firstSeat = (dealerIndex + 1) % 4;
+    const deck = this.shuffle(this.generateDeck());
+    const firstJackIndex = deck.findIndex(card => card.rank === 'J');
+    const trumpCard = { ...deck[firstJackIndex], isTrump: true };
+    const trumpSeatIndex = (firstSeat + firstJackIndex) % 4;
+    return { trumpCard, trumpSeatIndex, hands: this.deal(deck, trumpCard.suit, firstSeat) };
   }
 
   /**
-   * Sorts cards by suit priority (♠, ♥, ♣, ♦) and value ascending
+   * Deals 13 cards to each of the 4 players and sorts each hand
    */
-  static sortHand(hand) {
+  static deal(deck, trumpSuit = TRUMP_SUIT, firstSeat = 0) {
+    const hands = [[], [], [], []];
+    for (let i = 0; i < 52; i++) {
+      const card = deck[i];
+      hands[(firstSeat + i) % 4].push({ ...card, isTrump: card.suit === trumpSuit });
+    }
+    return hands.map(hand => this.sortHand(hand, trumpSuit));
+  }
+
+  /**
+   * Sorts Turap first, then other suits, with values ascending within each suit.
+   */
+  static sortHand(hand, trumpSuit = TRUMP_SUIT) {
+    const suitOrder = [trumpSuit, ...SUIT_ORDER.filter(suit => suit !== trumpSuit)];
     return [...hand].sort((a, b) => {
-      const suitDiff = SUIT_ORDER.indexOf(a.suit) - SUIT_ORDER.indexOf(b.suit);
+      const suitDiff = suitOrder.indexOf(a.suit) - suitOrder.indexOf(b.suit);
       if (suitDiff !== 0) return suitDiff;
       return a.value - b.value;
     });

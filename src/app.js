@@ -25,6 +25,8 @@ app.get('/health', (req, res) => {
 const server = http.createServer(app);
 
 const io = new Server(server, {
+  pingInterval: 8_000,
+  pingTimeout: 7_000,
   cors: {
     origin: allowedOrigins,
     methods: ['GET', 'POST'],

@@ -7,7 +7,7 @@ const SUITS = {
 
 const SUIT_ORDER = ['♠', '♥', '♣', '♦'];
 
-// In Call Break, Spades (♠) is always the Turap (Trump)
+// Default for standalone deck and rules helpers. Live rooms set Turap on each deal.
 const TRUMP_SUIT = SUITS.SPADES;
 
 const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
@@ -37,11 +37,14 @@ const GAME_PHASES = {
   GAME_OVER: 'GAME_OVER'
 };
 
+const REACTIONS = ['😂', '👏', '🔥', 'Kya chaal hai!', 'Turap mast tha!', 'Badhiya khele!'];
+
 const DEFAULT_CONFIG = {
   TOTAL_ROUNDS: 5,
   TOTAL_TRICKS: 13,
   BOT_TURN_DELAY_MS: 1100,
-  TRICK_CLEAR_DELAY_MS: 1600
+  TRICK_CLEAR_DELAY_MS: 1600,
+  RECONNECT_GRACE_MS: 75_000
 };
 
 module.exports = {
@@ -51,5 +54,6 @@ module.exports = {
   RANKS,
   RANK_VALUES,
   GAME_PHASES,
+  REACTIONS,
   DEFAULT_CONFIG
 };

@@ -1,5 +1,5 @@
 const { TRUMP_SUIT, GAME_PHASES } = require('./constants');
-const { createDeck, shuffle, dealHands, sortHand } = require('./deck');
+const DeckService = require('./core/deck');
 
 class CallBreakGame {
   constructor(roomId, options = {}) {
@@ -37,6 +37,12 @@ class CallBreakGame {
     
     // Cards currently held by each seat
     this.hands = [[], [], [], []];
+    this.trumpCard = null;
+    this.trumpSeatIndex = null;
+  }
+
+  get trumpSuit() {
+    return this.trumpCard?.suit ?? TRUMP_SUIT;
   }
 
   addPlayer(player, seatIndex = -1) {
@@ -80,8 +86,10 @@ class CallBreakGame {
     this.phase = GAME_PHASES.DEALING;
     
     // Shuffle and deal
-    const deck = shuffle(createDeck());
-    this.hands = dealHands(deck);
+    const { trumpCard, trumpSeatIndex, hands } = DeckService.dealRound(this.dealerIndex);
+    this.trumpCard = trumpCard;
+    this.trumpSeatIndex = trumpSeatIndex;
+    this.hands = hands;
     
     // Reset round states
     this.bids = [0, 0, 0, 0];
@@ -117,8 +125,7 @@ class CallBreakGame {
       this.phase = GAME_PHASES.PLAYING;
       this.currentTrickIndex = 0;
       this.currentTrick = [];
-      // The player next to dealer leads the first trick
-      this.currentTurnIndex = (this.dealerIndex + 1) % 4;
+      this.currentTurnIndex = this.trumpSeatIndex;
     } else {
       this.currentTurnIndex = (this.currentTurnIndex + 1) % 4;
     }
@@ -159,18 +166,18 @@ class CallBreakGame {
     }
     
     // Player does NOT have the lead suit:
-    // Can play Turap (Spades) to cut, or discard any other suit
-    const trumpCards = hand.filter(c => c.suit === TRUMP_SUIT);
+    // Can play Turap to cut, or discard any other suit.
+    const trumpCards = hand.filter(c => c.suit === this.trumpSuit);
     if (trumpCards.length > 0) {
       // Check if another player has already trumped
       const currentHighestTrump = this.currentTrick
-        .filter(t => t.card.suit === TRUMP_SUIT)
+        .filter(t => t.card.suit === this.trumpSuit)
         .reduce((max, t) => (t.card.value > max ? t.card.value : max), 0);
       
       const higherTrumps = trumpCards.filter(c => c.value > currentHighestTrump);
       if (higherTrumps.length > 0) {
         // Can play a higher trump or any non-trump card
-        return [...higherTrumps, ...hand.filter(c => c.suit !== TRUMP_SUIT)];
+        return [...higherTrumps, ...hand.filter(c => c.suit !== this.trumpSuit)];
       }
       // If no higher trump can be played, any trump or any card is allowed
       return hand;
@@ -261,7 +268,7 @@ class CallBreakGame {
     const leadSuit = leadCard.suit;
     
     // Filter for trump cards
-    const trumpCards = trick.filter(t => t.card.suit === TRUMP_SUIT);
+    const trumpCards = trick.filter(t => t.card.suit === this.trumpSuit);
     
     if (trumpCards.length > 0) {
       // Highest trump wins
@@ -353,6 +360,9 @@ class CallBreakGame {
       roomId: this.roomId,
       phase: this.phase,
       currentRoundIndex: this.currentRoundIndex,
+      trumpCard: this.trumpCard,
+      trumpSeatIndex: this.trumpSeatIndex,
+      trumpSuit: this.trumpSuit,
       totalRounds: this.totalRounds,
       dealerIndex: this.dealerIndex,
       currentTurnIndex: this.currentTurnIndex,

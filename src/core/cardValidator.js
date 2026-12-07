@@ -6,7 +6,7 @@ class CardValidator {
    * @param {Array} hand - player's current hand
    * @param {Array} currentTrick - cards played so far in trick [{ playerIndex, card }]
    */
-  static getLegalMoves(hand, currentTrick) {
+  static getLegalMoves(hand, currentTrick, trumpSuit = TRUMP_SUIT) {
     if (!hand || hand.length === 0) return [];
     
     // First player can lead with ANY card
@@ -33,19 +33,18 @@ class CardValidator {
     }
     
     // 2. Player has NO card of lead suit:
-    // Check if player has Turap (Spades)
-    const trumpCards = hand.filter(c => c.suit === TRUMP_SUIT);
+    const trumpCards = hand.filter(c => c.suit === trumpSuit);
     
     if (trumpCards.length > 0) {
       // Check if a trump has already been played in this trick
       const highestTrumpPlayedValue = currentTrick
-        .filter(t => t.card.suit === TRUMP_SUIT)
+        .filter(t => t.card.suit === trumpSuit)
         .reduce((max, t) => (t.card.value > max ? t.card.value : max), 0);
       
       const higherTrumps = trumpCards.filter(c => c.value > highestTrumpPlayedValue);
       if (higherTrumps.length > 0) {
         // Can cut with higher trump, or discard any other suit
-        const otherSuits = hand.filter(c => c.suit !== TRUMP_SUIT);
+        const otherSuits = hand.filter(c => c.suit !== trumpSuit);
         return [...higherTrumps, ...otherSuits];
       }
       
@@ -57,8 +56,8 @@ class CardValidator {
     return [...hand];
   }
 
-  static isValidMove(card, hand, currentTrick) {
-    const legalMoves = this.getLegalMoves(hand, currentTrick);
+  static isValidMove(card, hand, currentTrick, trumpSuit) {
+    const legalMoves = this.getLegalMoves(hand, currentTrick, trumpSuit);
     return legalMoves.some(c => c.id === card.id);
   }
 }

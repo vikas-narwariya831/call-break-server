@@ -8,7 +8,7 @@ const SUITS = {
 
 const SUIT_ORDER = ['♠', '♥', '♣', '♦'];
 
-const TRUMP_SUIT = SUITS.SPADES; // Spades is the permanent Turap
+const TRUMP_SUIT = SUITS.SPADES; // Default before a round is dealt.
 
 const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 

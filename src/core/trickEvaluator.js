@@ -6,14 +6,13 @@ class TrickEvaluator {
    * @param {Array} trick - Array of 4 plays: [{ playerIndex, card }]
    * @returns {Object} winning play { playerIndex, card }
    */
-  static evaluateWinner(trick) {
+  static evaluateWinner(trick, trumpSuit = TRUMP_SUIT) {
     if (!trick || trick.length === 0) return null;
     
     const leadCard = trick[0].card;
     const leadSuit = leadCard.suit;
 
-    // 1. Did anyone play Turap (Spades)?
-    const trumpPlays = trick.filter(play => play.card.suit === TRUMP_SUIT);
+    const trumpPlays = trick.filter(play => play.card.suit === trumpSuit);
     if (trumpPlays.length > 0) {
       // Highest Turap wins
       return trumpPlays.reduce((highest, current) => 
